@@ -50,23 +50,28 @@ io.on("connection", (socket) => {
   });
 
   // ---- SEND MESSAGE ----
-  socket.on("send_message", async (data) => {
-    const { room, message } = data;
-    const sender = socket.id;
+ socket.on("send_message", async (data) => {
+  const { room, message, sender } = data;
 
-    try {
-      const saved = await Message.create({ room, message, sender });
+  try {
+    const saved = await Message.create({
+      room,
+      message,
+      sender: sender || socket.id
+    });
 
-      io.to(room).emit("receive_message", {
-        _id: saved._id,
-        message: saved.message,
-        sender: saved.sender,
-        timestamp: saved.timestamp
-      });
-    } catch (err) {
-      console.error("Error saving message:", err);
-    }
-  });
+    io.to(room).emit("receive_message", {
+      _id: saved._id,
+      message: saved.message,
+      sender: saved.sender,
+      room: saved.room,
+      timestamp: saved.timestamp
+    });
+
+  } catch (err) {
+    console.error("Error saving message:", err);
+  }
+});
 
   // ---- DELETE MESSAGE ----
   socket.on("delete_message", async ({ messageId, room }) => {
